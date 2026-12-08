@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {sb} from "@/lib/supabase";import {useClock} from "@/lib/hooks";
 import {Stage,Ring,Podium,Confetti} from "@/lib/ui";
-const LET=["A","B","C","D"],TITLE="BA Huis Christmas Quiz",QCOLS="id,idx,round,kind,text,options,time_limit,extra",REVEAL_MS=6000;
+const LET=["A","B","C","D"],TITLE="BA Quiz - Around the team 🌍",QCOLS="id,idx,round,kind,text,options,time_limit,extra",REVEAL_MS=6000;
 export default function Host(){
  const [email,setE]=useState(""),[pw,setPw]=useState(""),[ok,setOk]=useState(false),[g,setG]=useState<any>(null),[pl,setPl]=useState<any[]>([]),[qs,setQs]=useState<any[]>([]),[ans,setAns]=useState<any[]>([]),[err,setErr]=useState(""),[delta,setDelta]=useState<Record<string,number>>({});
  const now=useClock(),busy=useRef(false),fired=useRef(""),revAt=useRef(0),last=useRef<Record<string,number>>({}),loadRef=useRef<()=>Promise<void>>();
@@ -20,7 +20,7 @@ export default function Host(){
  const login=async()=>{const {error}=await sb.auth.signInWithPassword({email,password:pw});if(error)setErr(error.message);else{setErr("");setOk(true);if(localStorage.hg)open(localStorage.hg)}};
  const create=async()=>{const {data,error}=await sb.rpc("create_game");if(error)return setErr(error.message);last.current={};fired.current="";await open(data)};
  const q=qs.find(x=>x.idx===g?.current_q),total=qs.length,rem=g&&q&&g.q_started_at?q.time_limit-(now-new Date(g.q_started_at).getTime())/1000:0;
- // ---- automatic flow: question -> (time up / everyone answered) -> answer -> (6 s) -> leaderboard -> host presses "Volgende vraag"
+ // ---- automatic flow: question -> (time up / everyone answered) -> answer -> (6 s) -> leaderboard -> host presses "Next question"
  useEffect(()=>{if(!g)return;const key=`${g.id}-${g.current_q}-${g.state}`;
   if(g.state==="question"&&q){const all=pl.length>0&&ans.length>=pl.length;if((rem<=0||all)&&fired.current!==key){fired.current=key;act("reveal")}}
   if(g.state==="reveal"){if(!revAt.current)revAt.current=Date.now();if(Date.now()-revAt.current>=REVEAL_MS&&fired.current!==key){fired.current=key;act("leaderboard")}}else revAt.current=0;
@@ -31,32 +31,32 @@ export default function Host(){
  const kick=async(id:string)=>{await sb.from("players").delete().eq("id",id);load()};
  const top=pl.slice(0,3).map(p=>({name:p.nickname,score:p.score}));
 
- if(!ok)return(<Stage><div className="center"><h1>🎄 {TITLE}</h1><div className="pcard wide"><h2 style={{fontSize:48}}>Host login</h2>
-  <input className="in" placeholder="E-mail" onChange={e=>setE(e.target.value)}/><input className="in" type="password" placeholder="Wachtwoord" onChange={e=>setPw(e.target.value)} onKeyDown={e=>e.key==="Enter"&&login()}/>
-  <br/><button className="btn btn-red" onClick={login}>Inloggen</button><p className="er">{err}</p></div></div></Stage>);
- if(!g)return(<Stage><div className="center"><h1>🎄 {TITLE}</h1><button className="btn btn-red" onClick={create}>Nieuw spel maken</button><a className="btn btn-white" href="/host/questions">Vragen aanpassen</a><p className="er">{err}</p></div></Stage>);
+ if(!ok)return(<Stage><div className="center"><h1>{TITLE}</h1><div className="pcard wide"><h2 style={{fontSize:48}}>Host login</h2>
+  <input className="in" placeholder="E-mail" onChange={e=>setE(e.target.value)}/><input className="in" type="password" placeholder="Password" onChange={e=>setPw(e.target.value)} onKeyDown={e=>e.key==="Enter"&&login()}/>
+  <br/><button className="btn btn-red" onClick={login}>Log in</button><p className="er">{err}</p></div></div></Stage>);
+ if(!g)return(<Stage><div className="center"><h1>{TITLE}</h1><button className="btn btn-red" onClick={create}>Create new game</button><a className="btn btn-white" href="/host/questions">Edit questions</a><p className="er">{err}</p></div></Stage>);
 
- if(g.state==="lobby")return(<Stage><div className="center"><h1 style={{fontSize:80}}>🎄 {TITLE}</h1><div className="pcard wide" style={{width:1000}}><div>Ga naar <b>{typeof location!=="undefined"?location.host:""}/play</b> en vul de PIN in</div><div className="pin">{g.pin}</div></div>
-  <div style={{maxWidth:1400}}>{pl.length===0?<span className="chip">Wachten op spelers…</span>:pl.map(p=><span key={p.id} className="chip">{p.nickname}<a href="#" aria-label={`Verwijder ${p.nickname}`} onClick={e=>{e.preventDefault();kick(p.id)}}>✕</a></span>)}</div>
-  <button className="btn btn-red" disabled={!pl.length||!total} onClick={()=>act("next")}>Start de quiz</button><p className="er">{err}</p></div></Stage>);
+ if(g.state==="lobby")return(<Stage><div className="center"><h1 style={{fontSize:80}}>{TITLE}</h1><div className="pcard wide" style={{width:1000}}><div>Go to <b>{typeof location!=="undefined"?location.host:""}/play</b> and enter the PIN</div><div className="pin">{g.pin}</div></div>
+  <div style={{maxWidth:1400}}>{pl.length===0?<span className="chip">Waiting for players…</span>:pl.map(p=><span key={p.id} className="chip">{p.nickname}<a href="#" aria-label={`Remove ${p.nickname}`} onClick={e=>{e.preventDefault();kick(p.id)}}>✕</a></span>)}</div>
+  <button className="btn btn-red" disabled={!pl.length||!total} onClick={()=>act("next")}>Start the quiz</button><p className="er">{err}</p></div></Stage>);
 
- if(g.state==="finished")return(<Stage><Confetti/><div className="board" style={{paddingTop:48}}><h1>🏆 BA Huis Kampioen!</h1><p style={{fontSize:44}}>{top[0]?`${top[0].name} wint met ${top[0].score} punten`:"Geen spelers"}</p>
-  <div style={{marginTop:40}}><Podium top={top}/></div></div><div className="ctl"><button className="btn btn-red" onClick={()=>{localStorage.removeItem("hg");setG(null);last.current={};fired.current=""}}>Nieuw spel</button></div></Stage>);
+ if(g.state==="finished")return(<Stage><Confetti/><div className="board" style={{paddingTop:48}}><h1>🏆 BA Quiz Champion!</h1><p style={{fontSize:44}}>{top[0]?`${top[0].name} wins with ${top[0].score} points`:"No players"}</p>
+  <div style={{marginTop:40}}><Podium top={top}/></div></div><div className="ctl"><button className="btn btn-red" onClick={()=>{localStorage.removeItem("hg");setG(null);last.current={};fired.current=""}}>New game</button></div></Stage>);
 
  const counts=[0,0,0,0];ans.forEach(a=>{if(a.choice>=0&&a.choice<4)counts[a.choice]++});
  const dots=<div className="dots">{qs.map(x=><i key={x.id} className={x.idx<g.current_q||(x.idx===g.current_q&&g.state!=="question")?"d":x.idx===g.current_q?"c":""}/>)}</div>;
  const lastQ=g.current_q>=total;
 
- if(g.state==="leaderboard")return(<Stage><div className="board"><h1>Het klassement</h1><p>Na vraag {g.current_q} van {total}</p></div>
+ if(g.state==="leaderboard")return(<Stage><div className="board"><h1>The leaderboard</h1><p>After question {g.current_q} of {total}</p></div>
   <div className="bw"><Podium top={top}/><div className="list">{pl.slice(3,9).map((p,i)=><div key={p.id} className="row"><span>{i+4}</span><span className="nm">{p.nickname}</span><span className={delta[p.id]>0?"up":delta[p.id]<0?"dn":""}>{delta[p.id]>0?"▲":delta[p.id]<0?"▼":""}</span><span className="pt">{p.score}</span></div>)}</div></div>
-  {dots}<div className="ctl"><button className="btn btn-white" onClick={()=>act("next")}>{lastQ?"Naar de finale":"Volgende vraag"}</button></div></Stage>);
+  {dots}<div className="ctl"><button className="btn btn-white" onClick={()=>act("next")}>{lastQ?"To the finale":"Next question"}</button></div></Stage>);
 
- if(!q)return(<Stage><div className="center"><h2>Laden…</h2></div></Stage>);
+ if(!q)return(<Stage><div className="center"><h2>Loading…</h2></div></Stage>);
  const isRev=g.state==="reveal",right=g.revealed?.correct,opts:string[]=q.kind==="memory"?[]:q.options;
- return(<Stage><div className="top"><div className="tl"><span className="pill">Ronde {rounds.indexOf(q.round)+1} · {q.round}</span><span className="pill r">Vraag {g.current_q} / {total}</span></div><h2>{TITLE}</h2><Ring rem={isRev?0:rem} limit={q.time_limit}/></div>
+ return(<Stage><div className="top"><div className="tl"><span className="pill">Round {rounds.indexOf(q.round)+1} · {q.round}</span><span className="pill r">Question {g.current_q} / {total}</span></div><h2>{TITLE}</h2><Ring rem={isRev?0:rem} limit={q.time_limit}/></div>
   <div className="mid" key={q.id}><div className="qcard">{q.text}
-   {q.kind==="puzzle"&&!isRev&&<small>🧩 Bouw de vlag op je telefoon en kies dan het land!</small>}{q.kind==="memory"&&<small>🧠 Speel het memoryspel op je telefoon: vind alle 8 paren!</small>}{isRev&&g.revealed?.explanation&&<small>💡 {g.revealed.explanation}</small>}</div>
+   {q.kind==="puzzle"&&!isRev&&<small>🧩 Rebuild the flag on your phone, then pick the country!</small>}{q.kind==="memory"&&<small>🧠 Play the memory game on your phone: find all 8 pairs!</small>}{isRev&&g.revealed?.explanation&&<small>💡 {g.revealed.explanation}</small>}</div>
    {opts.length>0&&<div className="grid">{opts.slice(0,4).map((o,i)=><div key={i} className={"ans a"+i+(isRev?(i===right?" ok":" bad"):"")}><b>{LET[i]}</b>{o}{isRev&&<small>{counts[i]}×</small>}</div>)}</div>}</div>
-  <div className="cnt pill">✋ {ans.length}/{pl.length} hebben geantwoord</div>{dots}
-  <div className="ctl">{g.state==="question"?<button className="btn btn-gold" onClick={()=>act("reveal")}>Toon antwoord</button>:<button className="btn btn-white" onClick={()=>act("leaderboard")}>Naar klassement</button>}<button className="btn btn-white sm" onClick={()=>confirm("Quiz nu beëindigen?")&&act("end")}>Stop</button></div></Stage>);
+  <div className="cnt pill">✋ {ans.length}/{pl.length} answered</div>{dots}
+  <div className="ctl">{g.state==="question"?<button className="btn btn-gold" onClick={()=>act("reveal")}>Reveal answer</button>:<button className="btn btn-white" onClick={()=>act("leaderboard")}>To leaderboard</button>}<button className="btn btn-white sm" onClick={()=>confirm("End the quiz now?")&&act("end")}>Stop</button></div></Stage>);
 }

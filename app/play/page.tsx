@@ -7,9 +7,9 @@ export default function Play(){
  const [pin,setPin]=useState(""),[nick,setNick]=useState(""),[gid,setGid]=useState<string|null>(null),[snap,setSnap]=useState<any>(null),[uid,setUid]=useState(""),[err,setErr]=useState(""),[sent,setSent]=useState<number|null>(null);
  const now=useClock(),loadRef=useRef<()=>Promise<void>>();
  useEffect(()=>{sb.auth.getSession().then(({data})=>{if(data.session){setUid(data.session.user.id);if(localStorage.bg)setGid(localStorage.bg)}})},[]);
- const join=async()=>{setErr("");if(!/^\d{6}$/.test(pin)||!nick.trim())return setErr("Vul een PIN van 6 cijfers en een bijnaam in");
+ const join=async()=>{setErr("");if(!/^\d{6}$/.test(pin)||!nick.trim())return setErr("Enter a 6-digit PIN and a nickname");
   let {data:s}=await sb.auth.getSession();if(!s.session){const r=await sb.auth.signInAnonymously();if(r.error)return setErr(r.error.message);s={session:r.data.session} as any}
-  setUid(s.session!.user.id);const j=await sb.rpc("join_game",{p_pin:pin,p_nick:nick});if(j.error)return setErr(j.error.message.includes("not found")?"Spel niet gevonden":j.error.message);
+  setUid(s.session!.user.id);const j=await sb.rpc("join_game",{p_pin:pin,p_nick:nick});if(j.error)return setErr(j.error.message.includes("not found")?"Game not found":j.error.message);
   const {data}=await sb.from("games").select("id").eq("pin",pin).single();if(data){localStorage.bg=data.id;setGid(data.id)}};
  // one atomic refresh: game, current question, players and my answer are set together => no flashing of stale screens
  const load=async()=>{if(!gid)return;const {data:g}=await sb.from("games").select("*").eq("id",gid).single();
@@ -24,23 +24,23 @@ export default function Play(){
  const leave=()=>{localStorage.removeItem("bg");setGid(null);setSnap(null)};
  const wrap=(c:any,conf?:boolean)=><div className="vp2"><Scene/><Snow/>{conf&&<Confetti/>}<main className="phone">{c}</main></div>;
 
- if(!gid)return wrap(<><h1>🎄 {"BA Huis Christmas Quiz"}</h1><div className="pcard"><input className="in" inputMode="numeric" maxLength={6} placeholder="PIN (6 cijfers)" value={pin} onChange={e=>setPin(e.target.value)}/><input className="in" maxLength={20} placeholder="Jouw bijnaam" value={nick} onChange={e=>setNick(e.target.value)}/><br/><button className="btn btn-red" onClick={join}>Meedoen</button><p className="er">{err}</p></div></>);
- if(!snap)return wrap(<h2>Laden…</h2>);
+ if(!gid)return wrap(<><h1>{"BA Quiz - Around the team 🌍"}</h1><div className="pcard"><input className="in" inputMode="numeric" maxLength={6} placeholder="PIN (6 digits)" value={pin} onChange={e=>setPin(e.target.value)}/><input className="in" maxLength={20} placeholder="Your nickname" value={nick} onChange={e=>setNick(e.target.value)}/><br/><button className="btn btn-red" onClick={join}>Join</button><p className="er">{err}</p></div></>);
+ if(!snap)return wrap(<h2>Loading…</h2>);
  const {g,q,pl,mine}=snap,me=pl.find((p:any)=>p.user_id===uid),idx=g.current_q;
- if(!me)return wrap(<div className="pcard"><h2>Je zit niet (meer) in dit spel</h2><button className="btn btn-red" onClick={leave}>Opnieuw meedoen</button></div>);
+ if(!me)return wrap(<div className="pcard"><h2>You are not in this game (anymore)</h2><button className="btn btn-red" onClick={leave}>Join again</button></div>);
  const rank=pl.findIndex((p:any)=>p.id===me.id)+1,done=mine!==null||sent===idx;
  const board=(n:number)=>pl.slice(0,n).map((p:any,i:number)=><div key={p.id} className={"row"+(p.id===me.id?" me":"")}><span>{i+1}</span><span className="nm">{p.nickname}</span><span className="pt">{p.score}</span></div>);
 
- if(g.state==="lobby")return wrap(<div className="pcard"><h2>Je bent erbij, {me.nickname}! 🎅</h2><p>Wacht tot de quiz start…</p><p>{pl.length} speler(s) in de lobby</p></div>);
- if(g.state==="finished")return wrap(<><h1>🏆 Eindstand</h1><div className="pcard"><h2>Jij bent #{rank}</h2><p>{me.score} punten</p></div>{board(5)}</>,rank===1);
- if(g.state==="leaderboard")return wrap(<><h1>Klassement</h1><div className="pcard"><h2>Jij bent #{rank}</h2><p>{me.score} punten (+{me.last_points})</p></div>{board(5)}<p>Wacht op de volgende vraag…</p></>);
- if(g.state==="reveal"&&q){const good=me.last_points>0;return wrap(<div className="pcard"><h1>{good?"✅ Goed!":done?"❌ Helaas":"⏰ Geen antwoord"}</h1><h2>+{me.last_points} punten</h2>
-  <p>Juiste antwoord: <b>{q.kind==="memory"?"alle paren":q.options[g.revealed?.correct]}</b></p><p>{g.revealed?.explanation}</p><p>Totaal: {me.score} · Plaats #{rank}</p></div>)}
- if(!q)return wrap(<h2>Laden…</h2>);
+ if(g.state==="lobby")return wrap(<div className="pcard"><h2>You are in, {me.nickname}! 🎅</h2><p>Waiting for the quiz to start…</p><p>{pl.length} player(s) in the lobby</p></div>);
+ if(g.state==="finished")return wrap(<><h1>🏆 Final results</h1><div className="pcard"><h2>You are #{rank}</h2><p>{me.score} points</p></div>{board(5)}</>,rank===1);
+ if(g.state==="leaderboard")return wrap(<><h1>Leaderboard</h1><div className="pcard"><h2>You are #{rank}</h2><p>{me.score} points (+{me.last_points})</p></div>{board(5)}<p>Waiting for the next question…</p></>);
+ if(g.state==="reveal"&&q){const good=me.last_points>0;return wrap(<div className="pcard"><h1>{good?"✅ Correct!":done?"❌ Not quite":"⏰ No answer"}</h1><h2>+{me.last_points} points</h2>
+  <p>Correct answer: <b>{q.kind==="memory"?"all pairs":q.options[g.revealed?.correct]}</b></p><p>{g.revealed?.explanation}</p><p>Total: {me.score} · Rank #{rank}</p></div>)}
+ if(!q)return wrap(<h2>Loading…</h2>);
  const rem=q.time_limit-(now-new Date(g.q_started_at).getTime())/1000;
- return wrap(<div key={q.id}><span className="pill">{q.round} · vraag {idx}</span><Ring rem={rem} limit={q.time_limit}/><h2>{q.text}</h2>
-  {done?<div className="pcard"><h2>✅ Antwoord ingediend</h2><p>Wachten op de anderen…</p></div>
-  :rem<=0?<div className="pcard"><h2>⏰ Tijd is om!</h2><p>Het antwoord komt zo…</p></div>
+ return wrap(<div key={q.id}><span className="pill">{q.round} · question {idx}</span><Ring rem={rem} limit={q.time_limit}/><h2>{q.text}</h2>
+  {done?<div className="pcard"><h2>✅ Answer submitted</h2><p>Waiting for the others…</p></div>
+  :rem<=0?<div className="pcard"><h2>⏰ Time's up!</h2><p>The answer is coming up…</p></div>
   :q.kind==="memory"?<Memory key={q.id} pairs={q.options} onDone={()=>answer(0)}/>
   :q.kind==="puzzle"?<Puzzle key={q.id} flag={q.extra} opts={q.options} onPick={answer}/>
   :q.options.map((o:string,i:number)=><button key={i} className={"ans a"+(i%4)} onClick={()=>answer(i)}><b>{LET[i]}</b>{o}</button>)}<p className="er">{err}</p></div>);

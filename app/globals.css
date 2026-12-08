@@ -28,8 +28,8 @@ a{color:var(--blue)}
 .er{color:var(--red);min-height:1.3em;margin:8px 0}
 /* tv layout */
 .center{position:relative;z-index:3;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center}
-.top{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:40px 64px 0;height:150px}
-.top h2{font-size:48px}.tl{display:flex;gap:16px;width:620px}.top .ring{width:110px;margin-left:510px}
+.top{position:relative;z-index:3;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px;padding:36px 64px 0;height:156px}
+.top h2{font-size:48px;white-space:nowrap;text-align:center}.tl{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}.tl .pill{max-width:100%;overflow:hidden;text-overflow:ellipsis}.top .ring{justify-self:end}
 .pill{background:#fff;border:3px solid var(--ice);border-radius:999px;padding:8px 28px;font:600 28px var(--f1);white-space:nowrap}.pill.r{background:var(--red);border-color:var(--red);color:#fff}
 .mid{position:relative;z-index:3;width:1600px;margin:24px auto 0}
 .qcard,.pcard{background:#fff;border:3px solid var(--ice);box-shadow:0 8px 0 var(--ice);border-radius:32px}
@@ -54,7 +54,7 @@ a{color:var(--blue)}
 .wide{width:760px;padding:40px}
 /* ranking */
 .board{position:relative;z-index:3;padding:40px 64px;text-align:center}.board p{margin:6px 0 0;font-size:32px}
-.bw{display:flex;gap:64px;align-items:flex-end;margin-top:20px;padding:0 64px}.bw>.pod{flex:0 0 820px}.bw>.list{flex:1}
+.bw{position:relative;z-index:3;display:flex;gap:64px;align-items:flex-end;margin-top:20px;padding:0 64px}.bw>.pod{flex:0 0 820px}.bw>.list{flex:1}
 .pod{display:flex;align-items:flex-end;justify-content:center;gap:16px}.pc{width:250px;text-align:center}
 .pn{font:600 38px var(--f1);margin-bottom:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{border-radius:24px 24px 0 0;background:#fff;border:3px solid var(--ice);display:flex;flex-direction:column;align-items:center;padding-top:12px;font-family:var(--f1)}
