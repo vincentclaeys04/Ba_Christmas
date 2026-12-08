@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {sb} from "@/lib/supabase";import {useClock} from "@/lib/hooks";
-import {Scene,Snow,Ring,Confetti} from "@/lib/ui";import {Puzzle,Memory} from "./games";
+import {Scene,Snow,Ring,Confetti} from "@/lib/ui";import {Puzzle,Memory,Order} from "./games";
 const LET=["A","B","C","D"];
 export default function Play(){
  const [pin,setPin]=useState(""),[nick,setNick]=useState(""),[gid,setGid]=useState<string|null>(null),[snap,setSnap]=useState<any>(null),[uid,setUid]=useState(""),[err,setErr]=useState(""),[sent,setSent]=useState<number|null>(null);
@@ -35,13 +35,13 @@ export default function Play(){
  if(g.state==="finished")return wrap(<><h1>🏆 Final results</h1><div className="pcard"><h2>You are #{rank}</h2><p>{me.score} points</p></div>{board(5)}</>,rank===1);
  if(g.state==="leaderboard")return wrap(<><h1>Leaderboard</h1><div className="pcard"><h2>You are #{rank}</h2><p>{me.score} points (+{me.last_points})</p></div>{board(5)}<p>Waiting for the next question…</p></>);
  if(g.state==="reveal"&&q){const good=me.last_points>0;return wrap(<div className="pcard"><h1>{good?"✅ Correct!":done?"❌ Not quite":"⏰ No answer"}</h1><h2>+{me.last_points} points</h2>
-  <p>Correct answer: <b>{q.kind==="memory"?"all pairs":q.options[g.revealed?.correct]}</b></p><p>{g.revealed?.explanation}</p><p>Total: {me.score} · Rank #{rank}</p></div>)}
+  {q.kind==="order"?<p>Correct order, oldest first:<br/>{[6,4,2,0].map(s=>q.options[(g.revealed?.correct>>s)&3]).map((t:string,i:number)=><span key={i}><b>{i+1}. {t}</b><br/></span>)}</p>:<p>Correct answer: <b>{q.kind==="memory"?"all pairs":q.options[g.revealed?.correct]}</b></p>}<p>{g.revealed?.explanation}</p><p>Total: {me.score} · Rank #{rank}</p></div>)}
  if(!q)return wrap(<h2>Loading…</h2>);
  const rem=q.time_limit-(now-new Date(g.q_started_at).getTime())/1000;
  return wrap(<div key={q.id}><span className="pill">{q.round} · question {idx}</span><Ring rem={rem} limit={q.time_limit}/><h2>{q.text}</h2>
   {done?<div className="pcard"><h2>✅ Answer submitted</h2><p>Waiting for the others…</p></div>
   :rem<=0?<div className="pcard"><h2>⏰ Time's up!</h2><p>The answer is coming up…</p></div>
   :q.kind==="memory"?<Memory key={q.id} pairs={q.options} onDone={()=>answer(0)}/>
-  :q.kind==="puzzle"?<Puzzle key={q.id} flag={q.extra} opts={q.options} onPick={answer}/>
+  :q.kind==="puzzle"?<Puzzle key={q.id} flag={q.extra} opts={q.options} onPick={answer}/>:q.kind==="order"?<Order key={q.id} opts={q.options} onDone={answer}/>
   :q.options.map((o:string,i:number)=><button key={i} className={"ans a"+(i%4)} onClick={()=>answer(i)}><b>{LET[i]}</b>{o}</button>)}<p className="er">{err}</p></div>);
 }

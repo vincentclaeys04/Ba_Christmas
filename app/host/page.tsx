@@ -52,11 +52,11 @@ export default function Host(){
   {dots}<div className="ctl"><button className="btn btn-white" onClick={()=>act("next")}>{lastQ?"To the finale":"Next question"}</button></div></Stage>);
 
  if(!q)return(<Stage><div className="center"><h2>Loading…</h2></div></Stage>);
- const isRev=g.state==="reveal",right=g.revealed?.correct,opts:string[]=q.kind==="memory"?[]:q.options;
+ const isRev=g.state==="reveal",right=g.revealed?.correct,opts:string[]=q.kind==="memory"?[]:q.options,ordIdx=q.kind==="order"&&right!=null?[(right>>6)&3,(right>>4)&3,(right>>2)&3,right&3]:[];
  return(<Stage><div className="top"><div className="tl"><span className="pill">Round {rounds.indexOf(q.round)+1} · {q.round}</span><span className="pill r">Question {g.current_q} / {total}</span></div><h2>{TITLE}</h2><Ring rem={isRev?0:rem} limit={q.time_limit}/></div>
   <div className="mid" key={q.id}><div className="qcard">{q.text}
-   {q.kind==="puzzle"&&!isRev&&<small>🧩 Rebuild the flag on your phone, then pick the country!</small>}{q.kind==="memory"&&<small>🧠 Play the memory game on your phone: find all 8 pairs!</small>}{isRev&&g.revealed?.explanation&&<small>💡 {g.revealed.explanation}</small>}</div>
-   {opts.length>0&&<div className="grid">{opts.slice(0,4).map((o,i)=><div key={i} className={"ans a"+i+(isRev?(i===right?" ok":" bad"):"")}><b>{LET[i]}</b>{o}{isRev&&<small>{counts[i]}×</small>}</div>)}</div>}</div>
+   {q.kind==="puzzle"&&!isRev&&<small>🧩 Rebuild the flag on your phone, then pick the country!</small>}{q.kind==="memory"&&<small>🧠 Play the memory game on your phone: find all 8 pairs!</small>}{q.kind==="order"&&!isRev&&<small>🎬 Sort the films from oldest to newest on your phone!</small>}{isRev&&g.revealed?.explanation&&<small>💡 {g.revealed.explanation}</small>}</div>
+   {q.kind==="order"&&isRev?<div className="ordrow">{ordIdx.map((j,i)=><div key={i} className="oc"><em>{i===0?"OLDEST":i===3?"NEWEST":"\u00a0"}</em>{opts[j]}</div>)}</div>:opts.length>0&&<div className="grid">{opts.slice(0,4).map((o,i)=><div key={i} className={"ans a"+i+(isRev&&q.kind!=="order"?(i===right?" ok":" bad"):"")}><b>{LET[i]}</b>{o}{isRev&&q.kind!=="order"&&<small>{counts[i]}×</small>}</div>)}</div>}</div>
   <div className="cnt pill">✋ {ans.length}/{pl.length} answered</div>{dots}
   <div className="ctl">{g.state==="question"?<button className="btn btn-gold" onClick={()=>act("reveal")}>Reveal answer</button>:<button className="btn btn-white" onClick={()=>act("leaderboard")}>To leaderboard</button>}<button className="btn btn-white sm" onClick={()=>confirm("End the quiz now?")&&act("end")}>Stop</button></div></Stage>);
 }

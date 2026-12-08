@@ -30,3 +30,11 @@ export function Memory({pairs,onDone}:{pairs:string[][];onDone:()=>void}){
   if(o.length===2){if(cards[o[0]].id===cards[o[1]].id){setHit(h=>[...h,...o]);setOpen([])}else setTimeout(()=>setOpen([]),800)}};
  return <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,maxWidth:480,margin:"0 auto"}}>{cards.map((c,i)=>{const m=hit.includes(i),up=m||open.includes(i);
   return <button key={i} onClick={()=>flip(i)} style={{height:80,fontSize:15,fontWeight:700,borderRadius:12,border:"3px solid var(--ice)",background:m?"var(--pine)":up?"#fff":"var(--blue)",color:m?"#fff":up?"var(--night)":"#fff"}}>{up?c.t:"🎄"}</button>})}</div>}
+// Sort items: top = newest, bottom = oldest. Move with the arrows, then lock in.
+// The answer is sent as one number: the option indexes from oldest to newest, 2 bits each.
+export function Order({opts,onDone}:{opts:string[];onDone:(code:number)=>void}){
+ const [ord,setOrd]=useState<number[]>(()=>opts.map((_,i)=>i));
+ const mv=(p:number,d:number)=>{const q=p+d;if(q<0||q>=ord.length)return;const o=[...ord];[o[p],o[q]]=[o[q],o[p]];setOrd(o)};
+ return(<div><p>Sort the films by release date. Use the arrows to move them, then lock in your order.</p><p className="ol">▲ NEWEST</p>
+  {ord.map((o,p)=><div key={o} className="ocard"><span>{opts[o]}</span><button aria-label={`Move ${opts[o]} up`} disabled={p===0} onClick={()=>mv(p,-1)}>▲</button><button aria-label={`Move ${opts[o]} down`} disabled={p===ord.length-1} onClick={()=>mv(p,1)}>▼</button></div>)}
+  <p className="ol">▼ OLDEST</p><button className="btn btn-red" onClick={()=>onDone([...ord].reverse().reduce((a,v)=>a*4+v,0))}>Lock in my order</button></div>)}
