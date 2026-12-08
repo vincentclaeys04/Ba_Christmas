@@ -1,1 +1,0 @@
-export default function L({children}:{children:React.ReactNode}){return(<html lang="en"><body style={{margin:0,background:"linear-gradient(#123C32,#0b2620)",color:"#FFF9EF",fontFamily:"system-ui",minHeight:"100vh"}}>{children}</body></html>)}
