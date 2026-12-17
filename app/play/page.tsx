@@ -33,11 +33,11 @@ export default function Play(){
  const rank=pl.findIndex((p:any)=>p.id===me.id)+1,done=mine!==null||sent===idx;
  // points of the question being answered stay hidden until the host reveals the answer
  const shown=g.state==="question"&&done?me.score-me.last_points:me.score;
- const bar=<div className="pbar"><button className="lv" aria-label="Leave the quiz" onClick={()=>window.confirm("Leave the quiz?")&&leave()}>✕ Leave</button><span className="pn2"><Avatar id={me.id} size={40}/><span>{me.nickname}</span></span><span className="sc">⭐ {shown}</span></div>;
+ const bar=<div className="pbar"><button className="lv" aria-label="Leave the quiz" onClick={()=>window.confirm("Leave the quiz?")&&leave()}>✕ Leave</button><span className="pn2"><Avatar id={me.id} n={me.avatar} size={40}/><span>{me.nickname}</span></span><span className="sc">⭐ {shown}</span></div>;
  const W=(c:any,conf?:boolean)=>wrap(c,conf,bar);
- const board=(n:number)=>pl.slice(0,n).map((p:any,i:number)=><div key={p.id} className={"row"+(p.id===me.id?" me":"")}><span>{i+1}</span><Avatar id={p.id} size={40}/><span className="nm">{p.nickname}</span><span className="pt">{p.score}</span></div>);
+ const board=(n:number)=>pl.slice(0,n).map((p:any,i:number)=><div key={p.id} className={"row"+(p.id===me.id?" me":"")}><span>{i+1}</span><Avatar id={p.id} n={p.avatar} size={40}/><span className="nm">{p.nickname}</span><span className="pt">{p.score}</span></div>);
 
- if(g.state==="lobby")return W(<div className="pcard"><Avatar id={me.id} size={96}/><h2>You are in, {me.nickname}! 🎅</h2><p>Waiting for the quiz to start…</p><p>{pl.length} player(s) in the lobby</p></div>);
+ if(g.state==="lobby")return W(<div className="pcard"><Avatar id={me.id} n={me.avatar} size={96}/><h2>You are in, {me.nickname}! 🎅</h2><p>Waiting for the quiz to start…</p><p>{pl.length} player(s) in the lobby</p></div>);
  if(g.state==="finished"&&idx===0)return W(<div className="pcard"><h2>This game was cancelled</h2><p>The host ended the game before it started.</p><button className="btn btn-red" onClick={()=>leave()}>Join another game</button></div>);
  if(g.state==="finished")return W(<><h1>🏆 Final results</h1><div className="pcard"><h2>You are #{rank}</h2><p>{me.score} points</p></div>{board(5)}<br/><button className="btn btn-white" onClick={()=>leave()}>Leave quiz</button></>,rank===1);
  if(g.state==="leaderboard")return W(<><h1>Leaderboard</h1><div className="pcard"><h2>You are #{rank}</h2><p>{me.score} points (+{me.last_points})</p></div>{board(5)}<p>Waiting for the next question…</p></>);
