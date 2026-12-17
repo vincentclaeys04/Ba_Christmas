@@ -49,7 +49,7 @@ export default function Host(){
  const lastQ=g.current_q>=total;
 
  if(g.state==="leaderboard")return(<Stage><div className="board"><h1>The leaderboard</h1><p>After question {g.current_q} of {total}</p></div>
-  <div className="bw"><Podium top={top}/><div className="list">{pl.slice(3,9).map((p,i)=><div key={p.id} className="row"><span>{i+4}</span><Avatar id={p.id} n={p.avatar} size={56}/><span className="nm">{p.nickname}</span><span className={delta[p.id]>0?"up":delta[p.id]<0?"dn":""}>{delta[p.id]>0?"▲":delta[p.id]<0?"▼":""}</span><span className="pt">{p.score}</span></div>)}</div></div>
+  <div className={"bw"+(pl.length>3?"":" solo")}><Podium top={top}/>{pl.length>3&&<div className="list">{pl.slice(3,9).map((p,i)=><div key={p.id} className="row"><span>{i+4}</span><Avatar id={p.id} n={p.avatar} size={56}/><span className="nm">{p.nickname}</span><span className={delta[p.id]>0?"up":delta[p.id]<0?"dn":""}>{delta[p.id]>0?"▲":delta[p.id]<0?"▼":""}</span><span className="pt">{p.score}</span></div>)}</div>}</div>
   {dots}<div className="ctl"><button className="btn btn-white" onClick={()=>act("next")}>{lastQ?"To the finale":"Next question"}</button></div></Stage>);
 
  if(!q)return(<Stage><div className="center"><h2>Loading…</h2></div></Stage>);
