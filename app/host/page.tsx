@@ -1,13 +1,13 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {sb} from "@/lib/supabase";import {useClock} from "@/lib/hooks";
-import {Stage,Ring,Podium,Confetti} from "@/lib/ui";
+import {Stage,Ring,Podium,Confetti,Avatar} from "@/lib/ui";
 const LET=["A","B","C","D"],TITLE="BA Quiz - Around the team 🌍",QCOLS="id,idx,round,kind,text,options,time_limit,extra",REVEAL_MS=6000;
 export default function Host(){
  const [email,setE]=useState(""),[pw,setPw]=useState(""),[ok,setOk]=useState(false),[g,setG]=useState<any>(null),[pl,setPl]=useState<any[]>([]),[qs,setQs]=useState<any[]>([]),[ans,setAns]=useState<any[]>([]),[err,setErr]=useState(""),[delta,setDelta]=useState<Record<string,number>>({});
  const now=useClock(),busy=useRef(false),fired=useRef(""),revAt=useRef(0),last=useRef<Record<string,number>>({}),loadRef=useRef<()=>Promise<void>>();
  const gid=g?.id as string|undefined;
- const open=async(id:string)=>{const {data:gm}=await sb.from("games").select("*").eq("id",id).single();if(!gm){localStorage.removeItem("hg");return}
+ const open=async(id:string)=>{const {data:gm}=await sb.from("games").select("*").eq("id",id).single();if(!gm||gm.state==="finished"){localStorage.removeItem("hg");return}
   const {data:q}=await sb.from("questions").select(QCOLS).eq("game_id",id).order("idx");setQs(q||[]);setG(gm);localStorage.hg=id};
  useEffect(()=>{sb.auth.getSession().then(({data})=>{const u=data.session?.user,good=!!u&&!u.is_anonymous;setOk(good);if(good&&localStorage.hg)open(localStorage.hg)})},[]);
  // one atomic refresh: game + players + answers are set together, so the screen never shows a mixed state
@@ -29,7 +29,8 @@ export default function Host(){
   pl.forEach((p,i)=>{cur[p.id]=i;d[p.id]=p.id in last.current?last.current[p.id]-i:0});setDelta(d);last.current=cur},[g?.state,g?.current_q]);
  const rounds=useMemo(()=>Array.from(new Set(qs.map(x=>x.round))),[qs]);
  const kick=async(id:string)=>{await sb.from("players").delete().eq("id",id);load()};
- const top=pl.slice(0,3).map(p=>({name:p.nickname,score:p.score}));
+ const top=pl.slice(0,3).map(p=>({id:p.id,name:p.nickname,score:p.score}));
+ const cancel=async()=>{if(!gid)return;await sb.rpc("host_advance",{p_game:gid,p_action:"end"});localStorage.removeItem("hg");setG(null);setPl([]);setAns([]);setQs([]);last.current={};fired.current=""};
 
  if(!ok)return(<Stage><div className="center"><h1>{TITLE}</h1><div className="pcard wide"><h2 style={{fontSize:48}}>Host login</h2>
   <input className="in" placeholder="E-mail" onChange={e=>setE(e.target.value)}/><input className="in" type="password" placeholder="Password" onChange={e=>setPw(e.target.value)} onKeyDown={e=>e.key==="Enter"&&login()}/>
@@ -37,8 +38,8 @@ export default function Host(){
  if(!g)return(<Stage><div className="center"><h1>{TITLE}</h1><button className="btn btn-red" onClick={create}>Create new game</button><a className="btn btn-white" href="/host/questions">Edit questions</a><p className="er">{err}</p></div></Stage>);
 
  if(g.state==="lobby")return(<Stage><div className="center"><h1 style={{fontSize:80}}>{TITLE}</h1><div className="pcard wide" style={{width:1000}}><div>Go to <b>{typeof location!=="undefined"?location.host:""}/play</b> and enter the PIN</div><div className="pin">{g.pin}</div></div>
-  <div style={{maxWidth:1400}}>{pl.length===0?<span className="chip">Waiting for players…</span>:pl.map(p=><span key={p.id} className="chip">{p.nickname}<a href="#" aria-label={`Remove ${p.nickname}`} onClick={e=>{e.preventDefault();kick(p.id)}}>✕</a></span>)}</div>
-  <button className="btn btn-red" disabled={!pl.length||!total} onClick={()=>act("next")}>Start the quiz</button><p className="er">{err}</p></div></Stage>);
+  <div style={{maxWidth:1400}}>{pl.length===0?<span className="chip">Waiting for players…</span>:pl.map(p=><span key={p.id} className="chip"><Avatar id={p.id} size={36}/> {p.nickname}<a href="#" aria-label={`Remove ${p.nickname}`} onClick={e=>{e.preventDefault();kick(p.id)}}>✕</a></span>)}</div>
+  <div style={{display:"flex",gap:16}}><button className="btn btn-red" disabled={!pl.length||!total} onClick={()=>act("next")}>Start the quiz</button><button className="btn btn-white" onClick={()=>window.confirm("Cancel this game and go back?")&&cancel()}>Cancel game</button></div><p className="er">{err}</p></div></Stage>);
 
  if(g.state==="finished")return(<Stage><Confetti/><div className="board" style={{paddingTop:48}}><h1>🏆 BA Quiz Champion!</h1><p style={{fontSize:44}}>{top[0]?`${top[0].name} wins with ${top[0].score} points`:"No players"}</p>
   <div style={{marginTop:40}}><Podium top={top}/></div></div><div className="ctl"><button className="btn btn-red" onClick={()=>{localStorage.removeItem("hg");setG(null);last.current={};fired.current=""}}>New game</button></div></Stage>);
@@ -48,7 +49,7 @@ export default function Host(){
  const lastQ=g.current_q>=total;
 
  if(g.state==="leaderboard")return(<Stage><div className="board"><h1>The leaderboard</h1><p>After question {g.current_q} of {total}</p></div>
-  <div className="bw"><Podium top={top}/><div className="list">{pl.slice(3,9).map((p,i)=><div key={p.id} className="row"><span>{i+4}</span><span className="nm">{p.nickname}</span><span className={delta[p.id]>0?"up":delta[p.id]<0?"dn":""}>{delta[p.id]>0?"▲":delta[p.id]<0?"▼":""}</span><span className="pt">{p.score}</span></div>)}</div></div>
+  <div className="bw"><Podium top={top}/><div className="list">{pl.slice(3,9).map((p,i)=><div key={p.id} className="row"><span>{i+4}</span><Avatar id={p.id} size={56}/><span className="nm">{p.nickname}</span><span className={delta[p.id]>0?"up":delta[p.id]<0?"dn":""}>{delta[p.id]>0?"▲":delta[p.id]<0?"▼":""}</span><span className="pt">{p.score}</span></div>)}</div></div>
   {dots}<div className="ctl"><button className="btn btn-white" onClick={()=>act("next")}>{lastQ?"To the finale":"Next question"}</button></div></Stage>);
 
  if(!q)return(<Stage><div className="center"><h2>Loading…</h2></div></Stage>);
