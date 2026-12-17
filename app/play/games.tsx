@@ -17,9 +17,9 @@ export function Puzzle({flag,opts,onPick}:{flag:string;opts:string[];onPick:(i:n
  const [sel,setSel]=useState<number|null>(null),solved=ok(perm);
  const tap=(i:number)=>{if(sel===null)return setSel(i);const p=[...perm];[p[sel],p[i]]=[p[i],p[sel]];setPerm(p);setSel(null)};
  if(solved)return(<div><p><b>🎉 Flag complete! Which country is it?</b></p>
-  <div style={{maxWidth:300,margin:"0 auto 12px",border:"3px solid var(--ice)",borderRadius:8,overflow:"hidden"}}><svg viewBox="0 0 90 60" style={{display:"block",width:"100%"}}><Shapes f={flag}/></svg></div>
-  {opts.map((o,i)=><button key={i} className={"ans a"+(i%4)} onClick={()=>onPick(i)}><b>{"ABCD"[i]}</b>{o}</button>)}</div>);
- return(<div><p>Tap two pieces to swap them and rebuild the flag!</p><div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:4,maxWidth:360,margin:"0 auto"}}>
+  <div style={{maxWidth:"min(300px,34dvh)",margin:"0 auto 10px",border:"3px solid var(--ice)",borderRadius:8,overflow:"hidden"}}><svg viewBox="0 0 90 60" style={{display:"block",width:"100%"}}><Shapes f={flag}/></svg></div>
+  <div className="pa">{opts.map((o,i)=><button key={i} className={"ans a"+(i%4)} onClick={()=>onPick(i)}><b>{"ABCD"[i]}</b>{o}</button>)}</div></div>);
+ return(<div><p>Tap two pieces to swap them and rebuild the flag!</p><div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:4,maxWidth:"min(360px,56dvh)",margin:"0 auto"}}>
   {perm.map((t,i)=><div key={i} onClick={()=>tap(i)} style={{cursor:"pointer",border:sel===i?"4px solid var(--gold)":"2px solid var(--ice)"}}><Tile f={flag} t={t}/></div>)}</div></div>)}
 // 16 cards = 8 pairs (country + capital)
 export function Memory({pairs,onDone}:{pairs:string[][];onDone:()=>void}){
@@ -29,7 +29,7 @@ export function Memory({pairs,onDone}:{pairs:string[][];onDone:()=>void}){
  const flip=(i:number)=>{if(open.length>=2||open.includes(i)||hit.includes(i))return;const o=[...open,i];setOpen(o);
   if(o.length===2){if(cards[o[0]].id===cards[o[1]].id){setHit(h=>[...h,...o]);setOpen([])}else setTimeout(()=>setOpen([]),800)}};
  return <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,maxWidth:480,margin:"0 auto"}}>{cards.map((c,i)=>{const m=hit.includes(i),up=m||open.includes(i);
-  return <button key={i} onClick={()=>flip(i)} style={{height:80,fontSize:15,fontWeight:700,borderRadius:12,border:"3px solid var(--ice)",background:m?"var(--pine)":up?"#fff":"var(--blue)",color:m?"#fff":up?"var(--night)":"#fff"}}>{up?c.t:"🎄"}</button>})}</div>}
+  return <button key={i} onClick={()=>flip(i)} style={{height:"clamp(52px,10dvh,80px)",fontSize:"clamp(13px,2.2dvh,16px)",fontWeight:700,borderRadius:12,border:"3px solid var(--ice)",background:m?"var(--pine)":up?"#fff":"var(--blue)",color:m?"#fff":up?"var(--night)":"#fff"}}>{up?c.t:"🎄"}</button>})}</div>}
 // Sort items: top = newest, bottom = oldest. Move with the arrows, then lock in.
 // The answer is sent as one number: the option indexes from oldest to newest, 2 bits each.
 export function Order({opts,onDone}:{opts:string[];onDone:(code:number)=>void}){

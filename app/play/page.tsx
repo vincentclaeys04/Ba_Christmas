@@ -24,7 +24,7 @@ export default function Play(){
  useEffect(()=>{if(!gid)return;load();const ch=sb.channel("p"+gid).on("postgres_changes",{event:"*",schema:"public",table:"games",filter:`id=eq.${gid}`},()=>loadRef.current?.()).subscribe();
   const t=setInterval(()=>loadRef.current?.(),2000);return()=>{sb.removeChannel(ch);clearInterval(t)}},[gid]);
  const answer=async(i:number)=>{if(!snap)return;setErr("");setSent(snap.g.current_q);const {error}=await sb.rpc("submit_answer",{p_game:gid,p_choice:i});if(error){setErr(error.message);setSent(null)}loadRef.current?.()};
- const wrap=(c:any,conf?:boolean,bar?:any)=><div className="vp2"><Scene/><Snow/>{conf&&<Confetti/>}<main className="phone">{bar}{c}</main></div>;
+ const wrap=(c:any,conf?:boolean,bar?:any)=><div className="vp2"><Scene/><Snow/>{conf&&<Confetti/>}<main className="phone">{bar}<div className="pbody">{c}</div></main></div>;
 
  if(!gid)return wrap(<><h1>{TITLE}</h1><div className="pcard"><input className="in" inputMode="numeric" maxLength={6} placeholder="PIN (6 digits)" value={pin} onChange={e=>setPin(e.target.value)}/><input className="in" maxLength={20} placeholder="Your nickname" value={nick} onChange={e=>setNick(e.target.value)}/><br/><button className="btn btn-red" onClick={join}>Join</button><p className="er">{err}</p></div></>);
  if(!snap)return wrap(<h2>Loading…</h2>);
@@ -46,10 +46,10 @@ export default function Play(){
   <p>{g.revealed?.explanation}</p><p>Total: {me.score} · Rank #{rank}</p></div>)}
  if(!q)return W(<h2>Loading…</h2>);
  const rem=q.time_limit-(now-new Date(g.q_started_at).getTime())/1000;
- return W(<div key={q.id}><span className="pill">{q.round} · question {idx}</span><Ring rem={rem} limit={q.time_limit}/><h2>{q.text}</h2>
-  {done?<div className="pcard"><h2>✅ Answer submitted</h2><p>Waiting for the others…</p></div>
+ return W(<div className="qv" key={q.id}><div className="meta"><span className="pill">{q.round} · question {idx}</span><Ring rem={rem} limit={q.time_limit}/></div><h2 className="qt">{q.text}</h2>
+  <div className="qa">{done?<div className="pcard"><h2>✅ Answer submitted</h2><p>Waiting for the others…</p></div>
   :rem<=0?<div className="pcard"><h2>⏰ Time&apos;s up!</h2><p>The answer is coming up…</p></div>
   :q.kind==="memory"?<Memory key={q.id} pairs={q.options} onDone={()=>answer(0)}/>
   :q.kind==="puzzle"?<Puzzle key={q.id} flag={q.extra} opts={q.options} onPick={answer}/>:q.kind==="order"?<Order key={q.id} opts={q.options} onDone={answer}/>
-  :q.options.map((o:string,i:number)=><button key={i} className={"ans a"+(i%4)} onClick={()=>answer(i)}><b>{LET[i]}</b>{o}</button>)}<p className="er">{err}</p></div>);
+  :<div className="pa">{q.options.map((o:string,i:number)=><button key={i} className={"ans a"+(i%4)} onClick={()=>answer(i)}><b>{LET[i]}</b>{o}</button>)}</div>}</div><p className="er">{err}</p></div>);
 }

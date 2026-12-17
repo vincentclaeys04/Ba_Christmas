@@ -19,13 +19,13 @@ export function Scene(){return(<svg className="scene" viewBox="0 0 1920 1080" pr
 const AVS=["🎅","🤶","🧝","🦌","⛄","🎄","🐧","🍪","🎁","🔔","⭐","🧦"],AVB=["#FFD3B0","#BFE0F5","#EAF4FB","#FFE7B0","#D6EFD8"];
 const hash=(s:string)=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
 // every player gets a fixed Christmas character, derived from the player id (same on every screen)
-export function Avatar({id,size=48}:{id:string;size?:number}){const h=hash(id);return <span className="av" aria-hidden="true" style={{width:size,height:size,fontSize:size*.6,background:AVB[h%AVB.length]}}>{AVS[(h>>3)%AVS.length]}</span>}
+export function Avatar({id,size=48}:{id:string;size?:number}){const h=hash(id);return <span className="av" aria-hidden="true" style={{width:size,height:size,fontSize:size*.6,background:AVB[h%AVB.length]}}>{AVS[(h>>>3)%AVS.length]}</span>}
 export function Santa({cheer}:{cheer?:boolean}){return(<svg viewBox="0 0 120 130" width="150" className={cheer?"nod":""} aria-hidden="true"><circle cx="60" cy="72" r="34" fill="#FFD9B8"/><path d="M20 78Q60 150 100 78Q60 100 20 78Z" fill="#fff"/><path d="M24 54Q60 6 98 54Z" fill="#C8352E"/><rect x="22" y="48" width="78" height="16" rx="8" fill="#fff"/><circle cx="60" cy="12" r="9" fill="#fff"/><circle cx="48" cy="70" r="4" fill="#1F4E79"/><circle cx="72" cy="70" r="4" fill="#1F4E79"/><circle cx="60" cy="80" r="6" fill="#F0A58E"/></svg>)}
 export function Ring({rem,limit}:{rem:number;limit:number}){const C=2*Math.PI*48,r=Math.max(0,Math.ceil(rem)),col=r<=5?"var(--red)":r<=10?"var(--gold)":"var(--blue)";
- return(<div className={"ring"+(r>0&&r<=5?" pulse":"")} role="timer" aria-label={`${r} seconds left`}><svg width="110" height="110" viewBox="0 0 110 110"><circle cx="55" cy="55" r="48" fill="#fff" stroke="#BFE0F5" strokeWidth="10"/>
+ return(<div className={"ring"+(r>0&&r<=5?" pulse":"")} role="timer" aria-label={`${r} seconds left`}><svg width="100%" height="100%" viewBox="0 0 110 110"><circle cx="55" cy="55" r="48" fill="#fff" stroke="#BFE0F5" strokeWidth="10"/>
  <circle cx="55" cy="55" r="48" fill="none" stroke={col} strokeWidth="10" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C*(1-Math.max(0,Math.min(1,rem/limit)))} style={{transition:"stroke-dashoffset .25s linear"}}/></svg><span>{r}</span></div>)}
 export function Podium({top}:{top:{id:string;name:string;score:number}[]}){const h=[340,250,190];
  return(<div className="pod">{[1,0,2].map(i=>top[i]?<div key={i} className={"pc p"+(i+1)}>{i===0&&<Santa cheer/>}<div className="pn"><Avatar id={top[i].id} size={56}/><span>{top[i].name}</span></div><div className="bar" style={{height:h[i]}}><span>{i+1}</span><em>{top[i].score}</em></div></div>:<div key={i} className="pc"/>)}</div>)}
 export function Stage({children}:{children:ReactNode}){const [s,setS]=useState(1);
  useEffect(()=>{const f=()=>setS(Math.min(window.innerWidth/1920,window.innerHeight/1080));f();window.addEventListener("resize",f);return()=>window.removeEventListener("resize",f)},[]);
- return <div className="vp"><div className="stage" style={{transform:`translate(-50%,-50%) scale(${s})`}}><Scene/><Snow/>{children}</div></div>}
+ return <div className="vp"><Scene/><Snow/><div className="stage" style={{transform:`translate(-50%,-50%) scale(${s})`}}>{children}</div></div>}
