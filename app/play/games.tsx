@@ -2,13 +2,16 @@
 import {useState,useEffect} from "react";
 const shuf=<T,>(a:T[])=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
 // Nordic-cross flags look alike on purpose, so there is room for doubt. Stripe flags are kept for older questions.
-const CR:Record<string,{bg:string;cs:[string,number][]}>={SE:{bg:"#006AA7",cs:[["#FECC02",12]]},FI:{bg:"#FFFFFF",cs:[["#003580",12]]},DK:{bg:"#C8102E",cs:[["#FFFFFF",12]]},NO:{bg:"#BA0C2F",cs:[["#FFFFFF",16],["#00205B",8]]}};
+const CR:Record<string,{bg:string;cs:[string,number][]}>={SE:{bg:"#006AA7",cs:[["#FECC02",12]]},FI:{bg:"#FFFFFF",cs:[["#003580",12]]},DK:{bg:"#C8102E",cs:[["#FFFFFF",12]]},NO:{bg:"#BA0C2F",cs:[["#FFFFFF",16],["#00205B",8]]},IS:{bg:"#02529C",cs:[["#FFFFFF",16],["#DC1E35",8]]},FO:{bg:"#FFFFFF",cs:[["#005EB8",16],["#EF303E",8]]}};
 const ST:Record<string,[string,string[]]>={FR:["v",["#0055A4","#FFFFFF","#EF4135"]],IT:["v",["#009246","#FFFFFF","#CE2B37"]],IE:["v",["#169B62","#FFFFFF","#FF883E"]],BE:["v",["#000000","#FFD90C","#EF3340"]],DE:["h",["#000000","#DD0000","#FFCE00"]],NL:["h",["#AE1C28","#FFFFFF","#21468B"]]};
 // pieces that look identical share a signature, so any visually correct flag counts as solved
 const sig=(f:string,i:number)=>{if(CR[f])return(Math.floor(i/3)===1?"m":"e")+(i%3);const [d,c]=ST[f]||ST.IT;return c[d==="v"?i%3:Math.floor(i/3)]};
 function Shapes({f}:{f:string}){
  if(CR[f]){const {bg,cs}=CR[f];return <><rect width="90" height="60" fill={bg}/>{cs.map(([c,w],i)=><g key={i}><rect x={31-w/2} y="0" width={w} height="60" fill={c}/><rect x="0" y={30-w/2} width="90" height={w} fill={c}/></g>)}</>}
  const [d,c]=ST[f]||ST.IT;return <>{c.map((col,i)=>d==="v"?<rect key={i} x={i*30} y={0} width={30} height={60} fill={col}/>:<rect key={i} x={0} y={i*20} width={90} height={20} fill={col}/>)}</>}
+// Flags available for the puzzle question (shown as a dropdown in the question editor)
+export const FLAG_NAMES:Record<string,string>={NO:"Norway",IS:"Iceland",SE:"Sweden",DK:"Denmark",FI:"Finland",FO:"Faroe Islands",FR:"France",IT:"Italy",IE:"Ireland",BE:"Belgium",DE:"Germany",NL:"Netherlands"};
+export function FlagPreview({f}:{f:string}){return <svg viewBox="0 0 90 60" width="90" style={{verticalAlign:"middle",border:"1px solid #BFE0F5"}}><Shapes f={f}/></svg>}
 function Tile({f,t}:{f:string;t:number}){return <svg viewBox={`${(t%3)*30} ${Math.floor(t/3)*20} 30 20`} style={{width:"100%",display:"block"}}><Shapes f={f}/></svg>}
 // Every player gets an own random shuffle. Tap two pieces to swap; when solved the finished flag stays visible and the answers appear.
 export function Puzzle({flag,opts,onPick}:{flag:string;opts:string[];onPick:(i:number)=>void}){
